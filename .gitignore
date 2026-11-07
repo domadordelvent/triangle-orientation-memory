@@ -1,0 +1,26 @@
+# Godot 4 generated caches
+.godot/
+/android/
+/export.cfg
+/export_credentials.cfg
+
+# Local builds and recordings
+/build/
+/builds/
+/exports/
+/video/
+*.mkv
+*.mp4
+*.webm
+*.log
+*.tmp
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*~
+
+# Documentation images do not need Godot import metadata
+/screenshots/*.import
