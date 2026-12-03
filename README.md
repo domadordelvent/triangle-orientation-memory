@@ -107,6 +107,22 @@ This updates `screenshots/gameplay.png`. Headless audio tests verify playback st
 | `high_scores.gd` | Leaderboard ranking and local persistence |
 | `tests/` | Automated checks and gameplay screenshot capture |
 
+## Odoo Integration
+
+Play inside [Cognitive Games for Odoo 18 Community](https://github.com/domadordelvent/odoo-cognitive-games) from **Cognitive Games → Play**. Completed sessions sync to the signed-in account and appear in **Results** and **Statistics**.
+
+![Game running inside Cognitive Games Play](screenshots/odoo/play.png)
+
+*Play shows the original game running inside Odoo 18 Community.*
+
+![Odoo Results showing fictional game sessions](screenshots/odoo/results.png)
+
+*Results lists fictional sessions and the metrics recorded by the game.*
+
+![Odoo Statistics showing score and average accuracy over time](screenshots/odoo/statistics.png)
+
+*Statistics shows the native charts for score and average accuracy side by side.*
+
 ## License
 
 Released under the [MIT License](LICENSE). Copyright © 2026 Jordi Prim.
