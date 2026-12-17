@@ -44,6 +44,13 @@ func button(text_value: String, action: Callable) -> Button:
 	node.pressed.connect(action)
 	return node
 
+var cover := preload("res://presentation/panel.gd").new()
+
+const UI = preload("res://play/kit.gd")
+var sequence_bar: Control
+var dashboard: Control
+var dial: PanelContainer
+
 func _ready() -> void:
 	Visuals.apply(self)
 	add_child(audio)
@@ -55,29 +62,35 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var margin := MarginContainer.new()
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 24)
 	scroll.add_child(margin)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 16)
+	content.add_theme_constant_override("separation", 12)
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(content)
 	var toolbar := HBoxContainer.new()
 	content.add_child(toolbar)
-	var brand := label("ORIENTATION • MEMORY", 13)
-	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	toolbar.add_child(brand)
+	var heading := UI.header(toolbar,"Triangle Orientation Memory","SPATIAL MEMORY")
+	heading.custom_minimum_size.x = 462
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mute = button("Mute", _toggle_mute)
 	toolbar.add_child(mute)
-	content.add_child(label("Triangle Orientation Memory", 32))
+	dashboard = UI.layer(content,60)
+	sequence_bar = UI.layer(content,32)
 	stats = label("", 14)
 	stats.add_theme_color_override("font_color", Color("9cb5c9"))
 	content.add_child(stats)
+	stats.hide()
 	instruction = label("Remember the rotations. Repeat the order.")
 	content.add_child(instruction)
 	var arena := PanelContainer.new()
-	arena.custom_minimum_size.y = 148
+	dial = arena
+	arena.custom_minimum_size.y = 270
+	arena.draw.connect(_draw_dial)
+	arena.resized.connect(arena.queue_redraw)
 	arena.add_theme_stylebox_override("panel", Visuals.box("1c2a36", "334657"))
 	content.add_child(arena)
 	triangle = Control.new()
@@ -102,6 +115,8 @@ func _ready() -> void:
 		icon.angle = State.ORIENTATIONS[index]
 		choice.add_child(icon)
 		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		UI.card(choice,18)
+		choice.draw.connect(_keycap.bind(choice,index+1))
 		choices.add_child(choice)
 	feedback = label("Start with two orientations. Three successes increase the length.", 16)
 	feedback.custom_minimum_size.y = 48
@@ -109,9 +124,13 @@ func _ready() -> void:
 	start = button("Start Game", _start_round)
 	content.add_child(start)
 	restart = button("Restart Game", _request_restart)
-	content.add_child(restart)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation",16)
+	content.add_child(actions)
+	actions.add_child(restart)
 	var finish := button("Finish Game / Save Score", _finish_game)
-	content.add_child(finish)
+	actions.add_child(finish)
 	var board := PanelContainer.new()
 	board.add_theme_stylebox_override("panel", Visuals.box("1c2a36", "334657"))
 	content.add_child(board)
@@ -139,17 +158,27 @@ func _ready() -> void:
 	player_name.text_submitted.connect(func(_value: String): _save_score())
 	_update_board()
 	_menu()
+	finish.icon = preload("res://presentation/check.svg")
+	restart.icon = preload("res://presentation/arrow.svg")
+	start.icon = preload("res://presentation/level.svg")
+	cover.setup(self, "Triangle Orientation Memory", "Remember each orientation. Repeat the order with the buttons or keys 1–6.", ["Watch","Remember","Repeat"], _start_round, [], false, "Scores & sound")
 
 func _update_stats() -> void:
+	UI.metrics(dashboard,[[UI.STEP,"Level",game.difficulty],[UI.SCORE,"Points",game.score],[UI.HIT,"Correct",game.results.correct],[UI.MISS,"Errors",game.results.incorrect],[UI.LOGO,"Round",game.round_number],[UI.STEP,"Streak","%d / 3" % game.streak]])
 	stats.text = "SCORE %d  /  ROUND %d  /  DIFFICULTY %d\n%d orientations · %d/3 consecutive successes" % [game.score, game.round_number, game.difficulty, game.sequence_length, game.streak]
 
 func _set_choices(enabled: bool) -> void:
 	choices.visible = enabled
+	dial.custom_minimum_size.y = 110 if enabled else 270
+	dial.queue_redraw()
 	for choice in choices.get_children():
 		choice.disabled = not enabled
 		choice.modulate = Color.WHITE
 
 func _menu() -> void:
+	leaderboard.get_parent().show()
+	sequence_bar.hide()
+	UI.clear_feedback(feedback)
 	_update_stats()
 	_set_choices(false)
 	triangle.hide()
@@ -166,6 +195,11 @@ func _menu() -> void:
 func _start_round() -> void:
 	if dialog.visible or not next_round_timer.is_stopped() or not game.start_round():
 		return
+	cover.close()
+	leaderboard.get_parent().hide()
+	UI.clear_feedback(feedback)
+	sequence_bar.show()
+	UI.rail(sequence_bar,0,game.sequence.size(),"Memorize")
 	audio.play_click()
 	generation += 1
 	var token := generation
@@ -185,6 +219,7 @@ func _start_round() -> void:
 	countdown.hide()
 	game.stage = State.Stage.PRESENT
 	for index in game.sequence.size():
+		UI.rail(sequence_bar,index+1,game.sequence.size(),"Memorize")
 		triangle.angle = State.ORIENTATIONS[game.sequence[index]]
 		triangle.show()
 		feedback.text = "Memorize %d of %d" % [index + 1, game.sequence.size()]
@@ -193,6 +228,7 @@ func _start_round() -> void:
 		triangle.hide()
 		await get_tree().create_timer(gap_seconds).timeout
 		if token != generation: return
+	UI.rail(sequence_bar,0,game.sequence.size(),"Recall")
 	game.stage = State.Stage.RECALL
 	countdown.text = "Your turn"
 	countdown.show()
@@ -203,21 +239,21 @@ func _start_round() -> void:
 
 func _choose(index: int) -> void:
 	if dialog.visible or not game.choose(index): return
+	UI.rail(sequence_bar,game.cursor,game.sequence.size(),"Recall")
 	for choice in choices.get_children(): choice.modulate = Color.WHITE
 	choices.get_child(index).modulate = Color("a8c8df")
 	if game.stage == State.Stage.RESULT:
 		_set_choices(false)
 		_update_stats()
+		UI.feedback(feedback,game.last_correct)
 		if game.last_correct:
 			audio.play_correct()
 			countdown.text = "Success!"
 			feedback.text = "+10 points! Ready for %d orientations." % game.sequence_length
-			feedback.modulate = Color("83d5aa")
 		else:
 			audio.play_wrong()
 			countdown.text = "Try again"
 			feedback.text = "Incorrect at step %d. Your %d points are kept." % [game.cursor + 1, game.score]
-			feedback.modulate = Color("f19baa")
 		instruction.text = "Next round starts shortly."
 		next_round_timer.start(result_seconds)
 	else:
@@ -237,6 +273,7 @@ func _finish_game() -> void:
 
 func _end_session(restarting: bool) -> void:
 	if dialog.visible: return
+	game.export_session()
 	audio.play_click()
 	generation += 1
 	next_round_timer.stop()
@@ -266,9 +303,11 @@ func _leave_score() -> void:
 	_complete_session()
 
 func _complete_session() -> void:
+	cover.summary(game.results.correct,game.results.incorrect,game.score)
 	game.reset()
 	submitted = false
 	_menu()
+	cover.launch.grab_focus()
 	if pending_restart:
 		feedback.text = "Game reset. Start Game when ready."
 	pending_restart = false
@@ -286,3 +325,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_6:
 			_choose(event.keycode - KEY_1)
 			get_viewport().set_input_as_handled()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		game.export_session()
+
+func _draw_dial():
+	# Concentric, uninterrupted rings give no angular references.
+	if choices.visible: return
+	var center := dial.size/2
+	for radius in [102,112]:
+		dial.draw_arc(center,radius,0,TAU,160,Color("3a5368"),1.5,true)
+	dial.draw_circle(center,98,Color("192836"))
+
+func _keycap(b: Button, key: int):
+	b.draw_style_box(UI.box(Color("1a3043"),UI.LINE,7),Rect2(10,10,26,26))
+	UI.text(b,str(key),10,29,14,UI.MUTED,26)

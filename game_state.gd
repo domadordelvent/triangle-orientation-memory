@@ -1,4 +1,6 @@
 extends RefCounted
+const Results = preload("res://session_results.gd")
+var results := Results.new("triangle-orientation-memory")
 ## Orientation IDs index this catalog; future versions can extend it.
 const ORIENTATIONS: Array[int] = [0, 45, 90, 135, 180, 225]
 enum Stage { MENU, COUNTDOWN, PRESENT, RECALL, RESULT }
@@ -14,6 +16,7 @@ var difficulty: int:
 	get: return sequence_length - 1
 
 func reset() -> void:
+	results.reset()
 	stage = Stage.MENU
 	sequence.clear()
 	score = 0
@@ -37,12 +40,14 @@ func choose(index: int) -> bool:
 	if stage != Stage.RECALL or index < 0 or index >= ORIENTATIONS.size():
 		return false
 	if index != sequence[cursor]:
+		results.round_finished(false)
 		last_correct = false
 		streak = 0
 		stage = Stage.RESULT
 		return true
 	cursor += 1
 	if cursor == sequence.size():
+		results.round_finished(true)
 		last_correct = true
 		score += 10
 		streak += 1
@@ -51,3 +56,7 @@ func choose(index: int) -> bool:
 			streak = 0
 		stage = Stage.RESULT
 	return true
+
+func export_session() -> bool:
+	return results.finish_memory(score, {"round_number": round_number, "sequence_length": sequence_length,
+		"streak": streak, "difficulty": difficulty})

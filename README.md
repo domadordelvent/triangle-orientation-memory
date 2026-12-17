@@ -1,18 +1,31 @@
 # Triangle Orientation Memory
 
-A visual memory game built with **Godot 4.7.2** and **GDScript**. Remember a sequence of triangle orientations, then reproduce it in order. Each triangle has the same color, size, and shape; only its rotation changes.
+**v1.0.0 · Godot 4.7.2 · GDScript · MIT**
 
-The game shares the visual identity of Triangle Sequence and Memory Squares, with a clean slate palette, rounded controls, and programmatically drawn gold triangles.
+Remember the order of the triangle orientations. A neutral circular frame isolates each stimulus before the six recall choices appear.
 
-## Screenshots
+| Start screen | Exercise |
+| --- | --- |
+| ![Triangle Orientation Memory start screen](screenshots/cover.png) | ![Triangle Orientation Memory exercise](screenshots/exercise.png) |
 
-![Triangle Orientation Memory gameplay showing the six orientation choices during recall](screenshots/gameplay.png)
+This exercise is part of a modular cognitive training platform. It runs independently and integrates with [Cognitive Games for Odoo 18](https://github.com/domadordelvent/odoo-cognitive-games). It is not a clinical diagnostic instrument. No claim of clinical efficacy is made.
 
-*The running game's recall phase: select the orientations in the order they appeared.*
+## Quick start
 
-## Video demonstration
+Import `project.godot` in Godot 4.7.2 and press **F5**. For a fresh checkout from a terminal, run the following commands in the repository root.
 
-[Watch Triangle Orientation Memory on YouTube](https://youtu.be/27cqveu-54E)
+```sh
+godot --headless --editor --import
+godot --path .
+```
+
+## Odoo integration
+
+Open **Cognitive Games → Play** in [18.0.8.0.0](https://github.com/domadordelvent/odoo-cognitive-games/releases/tag/18.0.8.0.0). The bundled Web export queues completed sessions for the signed-in user. **Results** retains the original JSON and **Statistics** supports longitudinal review. Retries reuse the session ID to prevent duplicates.
+
+![Triangle Orientation Memory running in Odoo](screenshots/odoo.png)
+
+Desktop sessions are written to `user://cognitive-results/triangle-orientation-memory/`. Set `COGNITIVE_RESULTS_DIR` to change the parent directory.
 
 ## How to play
 
@@ -46,7 +59,7 @@ Triangles rotate around their exact geometric centroid. The isosceles shape make
 - A graphics environment supporting Godot's **Compatibility renderer**.
 - Git to clone the repository, or download the ZIP from GitHub.
 
-No .NET SDK or additional dependencies are required. Desktop import, gameplay tests, and screenshot capture were verified with Godot 4.7.2. Web export has not yet been tested.
+No .NET SDK or additional dependencies are required. Desktop import, gameplay tests, and screenshot capture were verified with Godot 4.7.2. The Odoo integration uses the Web export.
 
 ## Installation and running
 
@@ -92,37 +105,8 @@ Capture the real recall interface after its countdown and presentation with a gr
 godot --path . --script tests/preview.gd
 ```
 
-This updates `screenshots/gameplay.png`. Headless audio tests verify playback state; audible quality requires listening on the target device.
-
-## Project structure
-
-| File | Purpose |
-| --- | --- |
-| `project.godot`, `main.tscn` | Project configuration and main scene |
-| `main.gd` | Interface, presentation, automatic transitions, score submission |
-| `game_state.gd` | Sequence generation, recall validation, scoring, difficulty |
-| `triangle.gd` | Programmatic triangle drawing and rotation |
-| `visuals.gd` | Shared visual theme |
-| `feedback_audio.gd` | Synthesized sounds and mute state |
-| `high_scores.gd` | Leaderboard ranking and local persistence |
-| `tests/` | Automated checks and gameplay screenshot capture |
-
-## Odoo Integration
-
-Play inside [Cognitive Games for Odoo 18 Community](https://github.com/domadordelvent/odoo-cognitive-games) from **Cognitive Games → Play**. Completed sessions sync to the signed-in account and appear in **Results** and **Statistics**.
-
-![Game running inside Cognitive Games Play](screenshots/odoo/play.png)
-
-*Play shows the original game running inside Odoo 18 Community.*
-
-![Odoo Results showing fictional game sessions](screenshots/odoo/results.png)
-
-*Results lists fictional sessions and the metrics recorded by the game.*
-
-![Odoo Statistics showing score and average accuracy over time](screenshots/odoo/statistics.png)
-
-*Statistics shows the native charts for score and average accuracy side by side.*
+Headless audio tests verify playback state; audible quality requires listening on the target device.
 
 ## License
 
-Released under the [MIT License](LICENSE). Copyright © 2026 Jordi Prim.
+The game is released under the [MIT License](LICENSE). DejaVu Sans retains its [font license](presentation/LICENSE.txt). See the [Godot license and third-party notices](https://godotengine.org/license/).
